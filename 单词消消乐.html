@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>单词消消乐</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #ffeff6, #f0f9ff, #fff5f8);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 可编辑标题 */
+        .title {
+            font-size: 42px;
+            font-weight: bold;
+            color: #ff5e94;
+            text-shadow: 0 0 10px #ffc0cb, 0 0 20px #ff99cc;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        .title:hover {
+            transform: scale(1.05);
+        }
+
+        /* 菜单控制栏 */
+        .menu-bar {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            box-shadow: 0 3px 10px rgba(255, 153, 204, 0.3);
+        }
+
+        label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        input[type="range"] {
+            width: 120px;
+        }
+
+        input[type="number"] {
+            width: 60px;
+            padding: 5px;
+            border: 1px solid #ffc0cb;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 20px;
+            background: linear-gradient(45deg, #ff7eb9, #ff5e94);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(255, 94, 148, 0.4);
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(255, 94, 148, 0.6);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 倒计时 & 计时 */
+        .time-box {
+            font-size: 22px;
+            font-weight: bold;
+            color: #ff5e94;
+            margin: 15px 0;
+            padding: 10px 25px;
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 3px 10px rgba(255, 153, 204, 0.3);
+        }
+
+        .time-out {
+            color: #ff3333;
+            animation: flash 1s infinite;
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 单词面板 */
+        .word-panel {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 12px;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 20px;
+            box-shadow: 0 5px 20px rgba(255, 153, 204, 0.3);
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .word-panel.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* 单词方块 */
+        .word-card {
+            padding: 12px 8px;
+            border-radius: 12px;
+            color: white;
+            text-align: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            user-select: none;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .word-card:hover {
+            transform: scale(1.05);
+        }
+
+        .word-card.selected {
+            outline: 3px solid #fff;
+            outline-offset: 2px;
+        }
+
+        /* 错误动效 */
+        .word-card.wrong {
+            animation: wrong 0.4s;
+        }
+
+        @keyframes wrong {
+            0%, 100% { background: inherit; }
+            50% { background: linear-gradient(45deg, #ff3333, #ff6666) !important; }
+        }
+
+        /* 消除动画 */
+        .word-card.vanish {
+            animation: vanish 0.6s forwards;
+        }
+
+        @keyframes vanish {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        /* 随机背景色 */
+        .pink { background: linear-gradient(45deg, #ff7eb9, #ff5e94); }
+        .green { background: linear-gradient(45deg, #66d2a8, #33b789); }
+        .purple { background: linear-gradient(45deg, #a389f4, #7c63f0); }
+        .orange { background: linear-gradient(45deg, #ffaa64, #ff8c3a); }
+        .brown { background: linear-gradient(45deg, #c98a6b, #b46e4b); }
+        .blue { background: linear-gradient(45deg, #64b5f6, #42a5f5); }
+
+        /* 弹窗 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: modalIn 0.4s;
+        }
+
+        @keyframes modalIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal h2 {
+            color: #ff5e94;
+            margin-bottom: 20px;
+        }
+
+        .modal p {
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 可点击修改标题 -->
+    <div class="title" contenteditable="true" spellcheck="false">单词消消乐</div>
+
+    <!-- 菜单控制栏 -->
+    <div class="menu-bar">
+        <div class="control-group">
+            <label>单词对数：</label>
+            <input type="range" id="pairCount" min="1" max="9" value="5">
+            <input type="number" id="pairNum" min="1" max="9" value="5">
+        </div>
+        <div class="control-group">
+            <label>倒计时：</label>
+            <input type="number" id="countDown" min="10" max="300" value="60">
+            <button id="startCount">开始倒计时</button>
+        </div>
+        <button id="startGame">开始游戏</button>
+    </div>
+
+    <!-- 倒计时显示 -->
+    <div class="time-box" id="countDownText">倒计时：00:00</div>
+    <!-- 耗时显示 -->
+    <div class="time-box" id="costTime">耗时：0 秒</div>
+
+    <!-- 单词面板 -->
+    <div class="word-panel" id="wordPanel"></div>
+
+    <!-- 完成弹窗 -->
+    <div class="modal" id="successModal">
+        <div class="modal-content">
+            <h2>🎉 恭喜完成 🎉</h2>
+            <p id="resultText">耗时：0 秒</p>
+            <p>恭喜你，再接再厉！</p>
+            <button onclick="closeModal()">确定</button>
+        </div>
+    </div>
+
+    <script>
+        // 固定配对单词（二维数组）
+        const wordPairs = [
+            ['小说神髓', '幸田露伴'],
+            ['かながきろぶん', '假名垣鲁文'],
+            ['おざきこうよう', '尾崎红叶'],
+            ['なるしまりゅうほく', '成岛柳北'],
+            ['たかばたけ らんせん', '高畠蓝泉'],
+            ['つぼうちしょうよう', '坪内逍遥'],
+            ['こうだろはん', '幸田露伴'],
+            ['ふたばていしめい', '二叶亭四迷'],
+            ['金色夜叉', '尾崎红叶']
+        ];
+        
+        // 全局变量
+        let pairCount = 5;         // 单词对数
+        let gameWords = [];        // 游戏单词数组
+        let firstCard = null;      // 第一张选中卡片
+        let isPlaying = false;     // 游戏中
+        let costTimer = null;      // 耗时计时器
+        let costSeconds = 0;       // 耗时秒数
+        let countTimer = null;     // 倒计时计时器
+        let countSeconds = 60;     // 倒计时秒数
+        let isTimeOut = false;     // 是否超时
+
+        // DOM元素
+        const pairCountSlider = document.getElementById('pairCount');
+        const pairNumInput = document.getElementById('pairNum');
+        const countDownInput = document.getElementById('countDown');
+        const startCountBtn = document.getElementById('startCount');
+        const startGameBtn = document.getElementById('startGame');
+        const countDownText = document.getElementById('countDownText');
+        const costTimeText = document.getElementById('costTime');
+        const wordPanel = document.getElementById('wordPanel');
+        const successModal = document.getElementById('successModal');
+        const resultText = document.getElementById('resultText');
+
+        // 颜色数组
+        const colors = ['pink', 'green', 'purple', 'orange', 'brown', 'blue'];
+
+        // 同步滑块和数字输入
+        pairCountSlider.addEventListener('input', () => {
+            pairNumInput.value = pairCountSlider.value;
+            pairCount = Number(pairCountSlider.value);
+        });
+        pairNumInput.addEventListener('input', () => {
+            pairCountSlider.value = pairNumInput.value;
+            pairCount = Number(pairNumInput.value);
+        });
+
+        // 开始倒计时
+        startCountBtn.addEventListener('click', () => {
+            if(countTimer) clearInterval(countTimer);
+            countSeconds = Number(countDownInput.value);
+            updateCountText();
+            
+            countTimer = setInterval(() => {
+                countSeconds--;
+                updateCountText();
+                
+                if(countSeconds <= 0){
+                    clearInterval(countTimer);
+                    countDownText.classList.add('time-out');
+                    countDownText.textContent = '时间到！';
+                    isTimeOut = true;
+                    wordPanel.classList.remove('active');
+                }
+            }, 1000);
+        });
+
+        // 更新倒计时文本
+        function updateCountText(){
+            const min = String(Math.floor(countSeconds / 60)).padStart(2, '0');
+            const sec = String(countSeconds % 60).padStart(2, '0');
+            countDownText.textContent = `倒计时：${min}:${sec}`;
+            countDownText.classList.remove('time-out');
+        }
+
+        // 开始/重置游戏
+        startGameBtn.addEventListener('click', () => {
+            // 检查单词数据
+            if(!wordPairs || wordPairs.length === 0){
+                alert('上传单词表！');
+                return;
+            }
+
+            // 重置状态
+            resetGame();
+            startGameBtn.textContent = '重新开始（重置词汇）';
+            isTimeOut = false;
+            countDownText.classList.remove('time-out');
+            
+            // 生成游戏单词
+            generateGameWords();
+            // 渲染单词面板
+            renderWordPanel();
+            // 解锁面板
+            wordPanel.classList.add('active');
+            // 开始计时
+            startCostTimer();
+        });
+
+        // 重置游戏
+        function resetGame(){
+            isPlaying = true;
+            firstCard = null;
+            gameWords = [];
+            wordPanel.innerHTML = '';
+            
+            // 重置耗时
+            costSeconds = 0;
+            clearInterval(costTimer);
+            costTimeText.textContent = '耗时：0 秒';
+        }
+
+        // 生成游戏单词（固定从索引0开始取）
+        function generateGameWords(){
+            let temp = [];
+            // 从0开始取指定对数
+            for(let i=0; i<pairCount; i++){
+                const [w1, w2] = wordPairs[i];
+                temp.push({ text: w1, pair: w2 });
+                temp.push({ text: w2, pair: w1 });
+            }
+            // 打乱顺序
+            gameWords = temp.sort(() => Math.random() - 0.5);
+        }
+
+        // 渲染单词面板
+        function renderWordPanel(){
+            wordPanel.innerHTML = '';
+            
+            gameWords.forEach((word, index) => {
+                const card = document.createElement('div');
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                card.className = `word-card ${randomColor}`;
+                card.textContent = word.text;
+                card.dataset.index = index;
+                
+                // 点击事件
+                card.addEventListener('click', () => selectCard(card, word));
+                
+                wordPanel.appendChild(card);
+            });
+        }
+
+        // 选择单词卡片
+        function selectCard(card, word){
+            if(!isPlaying || isTimeOut) return;
+            if(card.classList.contains('vanish')) return;
+            if(card === firstCard) return;
+
+            // 第一次点击
+            if(!firstCard){
+                firstCard = card;
+                card.classList.add('selected');
+                return;
+            }
+
+            // 第二次点击 判断配对
+            const firstWord = gameWords[firstCard.dataset.index];
+            const isMatch = firstWord.pair === word.text;
+
+            if(isMatch){
+                // 配对成功 消除
+                card.classList.add('vanish');
+                firstCard.classList.add('vanish');
+                firstCard.classList.remove('selected');
+                firstCard = null;
+                
+                // 检查游戏完成
+                setTimeout(checkGameComplete, 600);
+            }else{
+                // 配对失败 红色动画
+                card.classList.add('wrong');
+                firstCard.classList.add('wrong');
+                
+                setTimeout(() => {
+                    card.classList.remove('wrong', 'selected');
+                    firstCard.classList.remove('wrong', 'selected');
+                    firstCard = null;
+                }, 400);
+            }
+        }
+
+        // 检查是否全部消除
+        function checkGameComplete(){
+            const total = document.querySelectorAll('.word-card').length;
+            const vanished = document.querySelectorAll('.word-card.vanish').length;
+            
+            if(total === vanished){
+                clearInterval(costTimer);
+                isPlaying = false;
+                showModal();
+            }
+        }
+
+        // 开始耗时计时
+        function startCostTimer(){
+            costTimer = setInterval(() => {
+                costSeconds++;
+                costTimeText.textContent = `耗时：${costSeconds} 秒`;
+            }, 1000);
+        }
+
+        // 显示成功弹窗
+        function showModal(){
+            resultText.textContent = `耗时：${costSeconds} 秒`;
+            successModal.style.display = 'flex';
+        }
+
+        // 关闭弹窗
+        function closeModal(){
+            successModal.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
